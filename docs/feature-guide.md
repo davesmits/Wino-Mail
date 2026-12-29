@@ -984,6 +984,16 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** An account with contacts (Outlook, Google, Exchange, CardDAV) or a local account.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/ContactsPage.xaml`, `src/Wino.Mail.MacOS/Views/Contacts/`, `src/Wino.Mail.Android/Views/Contacts/`
 
+### Contact layouts
+- **What:** Shows the contacts as "List", "Columns" or "Cards". The choice is kept.
+  - "List" shows the email address and phone number in their own columns when the pane is wide enough, and in one line below the name otherwise. Click one to write a mail or start a call.
+  - "Columns" shows more people at once, with the job and company below the name.
+  - "Cards" has a "Mail" and a "Call" button on each card, for contacts with an email address or a phone number.
+  - The account name shows only when contacts of several accounts are listed together.
+- **Where:** Windows: the picker above the contacts in People mode.
+- **Needs:** An app that handles phone links to start a call.
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/ContactsPage.Layout.cs`
+
 ### Edit a contact
 - **What:** Full contact editor:
   - Photo, "Identity" (name fields, "Nickname", "File as").

@@ -921,6 +921,7 @@ public interface IPreferencesService : INotifyPropertyChanged
     Guid? LastUsedContactAddressBookId { get; set; }
     ContactNameDisplayFormat ContactNameDisplayFormat { get; set; }
     ContactSortOrder ContactSortOrder { get; set; }
+    ContactListLayout ContactListLayout { get; set; }
 
     #endregion
 

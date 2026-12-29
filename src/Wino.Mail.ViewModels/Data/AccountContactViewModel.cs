@@ -25,11 +25,25 @@ public partial class AccountContactViewModel : ObservableObject, IMailItemDispla
     public bool IsOverridden { get; set; }
     public Guid Id => SourceContact.Id;
     public string SecondaryValue => SourceContact.PrimaryEmailAddress ?? SourceContact.PrimaryPhoneNumber ?? string.Empty;
+    public string PrimaryEmailAddress => SourceContact.PrimaryEmailAddress ?? string.Empty;
+    public string PrimaryPhoneNumber => SourceContact.PrimaryPhoneNumber ?? string.Empty;
+
+    /// <summary>"Email · phone", or whichever of the two is present.</summary>
+    public string EmailAndPhone => string.Join(" · ", new[] { PrimaryEmailAddress, PrimaryPhoneNumber }
+        .Where(value => !string.IsNullOrWhiteSpace(value)));
+
+    /// <summary>What says most about the contact in one line: job and company, else the email address, else the phone number.</summary>
+    public string Summary => string.IsNullOrWhiteSpace(JobTitleOrCompany) ? SecondaryValue : JobTitleOrCompany;
+
     public string SourceLabel { get; }
+
+    /// <summary>False where every contact on screen comes from the same account, so naming it on each row says nothing.</summary>
+    public bool IsSourceLabelVisible { get; init; } = true;
     public bool IsEditable { get; }
     public bool CanEdit => IsEditable;
     public bool CanDelete => IsEditable;
     public bool CanSendMail => !string.IsNullOrWhiteSpace(SourceContact.PrimaryEmailAddress);
+    public bool CanCall => !string.IsNullOrWhiteSpace(SourceContact.PrimaryPhoneNumber);
     public string FavoriteActionText => IsFavorite ? Translator.ContactAction_Unfavorite : Translator.ContactAction_Favorite;
 
     [ObservableProperty]
@@ -143,6 +157,12 @@ public partial class AccountContactViewModel : ObservableObject, IMailItemDispla
         OnPropertyChanged(nameof(Name));
         OnPropertyChanged(nameof(ContactPictureFileId));
         OnPropertyChanged(nameof(SecondaryValue));
+        OnPropertyChanged(nameof(PrimaryEmailAddress));
+        OnPropertyChanged(nameof(PrimaryPhoneNumber));
+        OnPropertyChanged(nameof(EmailAndPhone));
+        OnPropertyChanged(nameof(Summary));
+        OnPropertyChanged(nameof(CanSendMail));
+        OnPropertyChanged(nameof(CanCall));
         OnPropertyChanged(nameof(IsFavorite));
         OnPropertyChanged(nameof(FavoriteActionText));
         OnPropertyChanged(nameof(FirstName));

@@ -130,6 +130,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Contacts](feature-guide.md#contacts) | Contact list with address books, lists, categories and favorites. | yes | yes | yes | yes | yes | yes |
+| [Contact layouts](feature-guide.md#contact-layouts) | Show contacts as a list, in columns or as cards. | yes | no | no | no | no | no |
 | [Edit a contact](feature-guide.md#edit-a-contact) | Full contact editor. | yes | yes | yes | yes | yes | yes |
 | [People settings](feature-guide.md#people-settings) | Save location, name display, sort order, suggestions. | yes | yes | yes | yes | yes | yes |
 | [vCard files](feature-guide.md#vcard-files) | Open .vcf contact files. | no | yes | ? | ? | ? | yes |

@@ -64,6 +64,7 @@ public sealed partial class ContactsPage : ContactsPageAbstract, ITitleBarSearch
         ViewModel.PropertyChanged -= ViewModelPropertyChanged;
         ViewModel.PropertyChanged += ViewModelPropertyChanged;
         AttachAccessibility();
+        ApplyContactsLayout();
 
         LoadPersonHub();
 
@@ -126,6 +127,22 @@ public sealed partial class ContactsPage : ContactsPageAbstract, ITitleBarSearch
         if (sender is Button { CommandParameter: AccountContactViewModel contact })
         {
             ViewModel.ToggleFavoriteCommand.Execute(contact);
+        }
+    }
+
+    private void SendMailToContact_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        if (sender is Button { CommandParameter: AccountContactViewModel contact } && ViewModel.ComposeToContactCommand.CanExecute(contact))
+        {
+            ViewModel.ComposeToContactCommand.Execute(contact);
+        }
+    }
+
+    private void CallContact_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        if (sender is Button { CommandParameter: AccountContactViewModel contact } && ViewModel.CallContactCommand.CanExecute(contact))
+        {
+            ViewModel.CallContactCommand.Execute(contact);
         }
     }
 
@@ -220,6 +237,17 @@ public sealed partial class ContactsPage : ContactsPageAbstract, ITitleBarSearch
         else if (e.PropertyName == nameof(ContactsPageViewModel.SelectedContact))
         {
             LoadPersonHub();
+        }
+        else if (e.PropertyName == nameof(ContactsPageViewModel.ListLayout))
+        {
+            ApplyContactsLayout();
+        }
+        else if (e.PropertyName is nameof(ContactsPageViewModel.IsLoading) or nameof(ContactsPageViewModel.IsLoadingMore))
+        {
+            if (e.PropertyName == nameof(ContactsPageViewModel.IsLoading))
+                _viewportFillCount = -1;
+
+            FillContactsViewport();
         }
     }
 

@@ -21,6 +21,13 @@ public enum ContactSortOrder
     ProviderDisplayName = 2
 }
 
+public enum ContactListLayout
+{
+    List = 0,
+    Columns = 1,
+    Cards = 2
+}
+
 public enum ToDoStartView
 {
     MyDay = 0,

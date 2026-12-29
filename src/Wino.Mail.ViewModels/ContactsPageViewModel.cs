@@ -13,6 +13,7 @@ using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Extensions;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.AppLock;
 using Wino.Core.Domain.Models.Contacts;
@@ -77,6 +78,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
     private readonly IContactVCardExporter _vCardExporter;
     private readonly IClipboardService _clipboardService;
     private readonly IApplicationShellHost _shellHost;
+    private readonly IExternalLauncher _externalLauncher;
     private readonly SemaphoreSlim _loadSemaphore = new(1, 1);
     private readonly ContactFilterGroup _primaryFilterGroup;
     private readonly ContactFilterGroup _accountFilterGroup;
@@ -151,6 +153,31 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
     /// <summary>The address book is created in the account selected in the pane, so only that account counts.</summary>
     public bool CanCreateAddressBook => GetActiveAccountId() is Guid accountId && _addressBookCreationAccountIds.Contains(accountId);
     public double? ListScrollOffset { get; set; }
+
+    /// <summary>How the contacts are laid out. Kept in the preferences, so it holds after a restart.</summary>
+    public ContactListLayout ListLayout => _preferencesService?.ContactListLayout ?? ContactListLayout.List;
+
+    public int SelectedListLayoutIndex
+    {
+        get => (int)ListLayout;
+        set
+        {
+            var layout = (ContactListLayout)value;
+
+            // The picker reports -1 while its items load.
+            if (_preferencesService is null || !Enum.IsDefined(layout) || layout == ListLayout)
+                return;
+
+            _preferencesService.ContactListLayout = layout;
+        }
+    }
+
+    private void NotifyListLayoutChanged()
+    {
+        OnPropertyChanged(nameof(ListLayout));
+        OnPropertyChanged(nameof(SelectedListLayoutIndex));
+    }
+
     public ObservableCollection<AccountContactViewModel> Contacts { get; } = [];
     public ObservableCollection<AccountContactViewModel> SelectedContacts { get; } = [];
 
@@ -181,11 +208,13 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         AccessibilityAnnouncements accessibilityAnnouncements = null,
         IContactVCardExporter vCardExporter = null,
         IClipboardService clipboardService = null,
-        IApplicationShellHost shellHost = null) : base(messenger)
+        IApplicationShellHost shellHost = null,
+        IExternalLauncher externalLauncher = null) : base(messenger)
     {
         _vCardExporter = vCardExporter;
         _clipboardService = clipboardService;
         _shellHost = shellHost;
+        _externalLauncher = externalLauncher;
         _accessibilityAnnouncements = accessibilityAnnouncements;
         Readiness = new ModeReadinessViewModel(
             WinoApplicationMode.Contacts,
@@ -948,6 +977,9 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         {
             DebounceReconcile();
         }
+
+        if (message.PropertyName == nameof(IPreferencesService.ContactListLayout))
+            _ = ExecuteUIThread(NotifyListLayoutChanged);
     }
 
     /// <summary>
@@ -1858,6 +1890,31 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         Messenger.Send(new MailtoProtocolMessageRequested());
     }
 
+    private static bool CanCallContact(AccountContactViewModel contact) => contact?.CanCall == true;
+
+    [RelayCommand(CanExecute = nameof(CanCallContact))]
+    private async Task CallContactAsync(AccountContactViewModel contact)
+    {
+        if (_externalLauncher is null || PhoneNumberUri.Create(contact?.PrimaryPhoneNumber) is not { } phoneUri)
+            return;
+
+        try
+        {
+            (await _externalLauncher.LaunchUriAsync(phoneUri)).ThrowIfNotSucceeded();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Warning(ex, "Failed to start a call.");
+            await ExecuteUIThread(() => _dialogService.InfoBarMessage(
+                Translator.ContactAction_Call,
+                Translator.ContactAction_CallFailed,
+                InfoBarMessageType.Error));
+        }
+    }
+
     [RelayCommand] private void ClearSelectedContact() => SelectedContact = null;
 
     partial void OnSelectedFilterChanged(ContactFilterViewModel value)
@@ -1925,7 +1982,10 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
             account?.Name,
             account is null || !account.IsContactReauthorizationRequired,
             _preferencesService?.ContactNameDisplayFormat ?? ContactNameDisplayFormat.ProviderDisplayName,
-            _preferencesService?.ContactSortOrder ?? ContactSortOrder.ProviderDisplayName);
+            _preferencesService?.ContactSortOrder ?? ContactSortOrder.ProviderDisplayName)
+        {
+            IsSourceLabelVisible = _accounts.Count > 1 && SelectedFilter is null or { Kind: ContactFilterKind.All or ContactFilterKind.Favorites }
+        };
     }
 
     private void ReconcileContacts(
@@ -2036,6 +2096,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
 
         return current.DisplayFormat != updated.DisplayFormat ||
                current.SortOrder != updated.SortOrder ||
+               current.IsSourceLabelVisible != updated.IsSourceLabelVisible ||
                currentContact.ModifiedAtUtc != updatedContact.ModifiedAtUtc ||
                currentContact.IsFavorite != updatedContact.IsFavorite ||
                currentContact.ContactPictureFileId != updatedContact.ContactPictureFileId ||

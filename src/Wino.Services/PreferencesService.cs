@@ -876,6 +876,12 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(ContactSortOrder), value);
     }
 
+    public ContactListLayout ContactListLayout
+    {
+        get => GetDefinedEnum(nameof(ContactListLayout), ContactListLayout.List);
+        set => SetPropertyAndSave(nameof(ContactListLayout), value);
+    }
+
     public NewItemDestinationBehavior TaskCreationBehavior
     {
         get => _configurationService.Get(nameof(TaskCreationBehavior), NewItemDestinationBehavior.AskEachTime);
