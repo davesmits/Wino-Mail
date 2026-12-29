@@ -48,11 +48,11 @@ public sealed partial class ContactsPage
     {
         var state = ViewModel.ListLayout switch
         {
-            ContactListLayout.Columns => "ContactColumnsLayout",
-            ContactListLayout.Cards => "ContactCardsLayout",
+            ContactListLayout.Columns => "ColumnsState",
+            ContactListLayout.Cards => "CardsState",
             _ => ContactsListView.ActualWidth >= WideListMinWidth * _uiSettings.TextScaleFactor
-                ? "ContactWideListLayout"
-                : "ContactListLayout"
+                ? "WideListState"
+                : "NarrowListState"
         };
 
         if (state == _contactsLayoutState || !VisualStateManager.GoToState(this, state, false))

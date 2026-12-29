@@ -916,22 +916,22 @@
 
             <!--  Entered from ContactsPage.Layout.cs: the choice of the user and the width of the list pane decide together.  -->
             <VisualStateGroup x:Name="ContactLayoutStates">
-                <VisualState x:Name="ContactListLayout" />
+                <VisualState x:Name="NarrowListState" />
 
-                <VisualState x:Name="ContactWideListLayout">
+                <VisualState x:Name="WideListState">
                     <VisualState.Setters>
                         <Setter Target="ContactsListView.ItemTemplate" Value="{StaticResource ContactWideTemplate}" />
                     </VisualState.Setters>
                 </VisualState>
 
-                <VisualState x:Name="ContactColumnsLayout">
+                <VisualState x:Name="ColumnsState">
                     <VisualState.Setters>
                         <Setter Target="ContactsListView.ItemTemplate" Value="{StaticResource ContactColumnTemplate}" />
                         <Setter Target="ContactsListView.ItemsPanel" Value="{StaticResource ContactWrapPanel}" />
                     </VisualState.Setters>
                 </VisualState>
 
-                <VisualState x:Name="ContactCardsLayout">
+                <VisualState x:Name="CardsState">
                     <VisualState.Setters>
                         <Setter Target="ContactsListView.ItemTemplate" Value="{StaticResource ContactCardTemplate}" />
                         <Setter Target="ContactsListView.ItemsPanel" Value="{StaticResource ContactWrapPanel}" />
