@@ -577,4 +577,10 @@
 	<ItemGroup>
 		<ProjectReference Include="..\Wino.Platform.Windows\Wino.Platform.Windows.csproj" />
 	</ItemGroup>
+  <!-- This package's resource file is empty, and its ..\-relative path passes makepri's 260-character limit (PRI252) in a deep checkout folder. -->
+  <Target Name="_RemoveEmptyPriInput" BeforeTargets="_GenerateProjectPriConfigurationFiles">
+    <ItemGroup>
+      <_PriFile Remove="@(_PriFile)" Condition="'%(Filename)' == 'CommunityToolkit.WinUI.DependencyPropertyGenerator'" />
+    </ItemGroup>
+  </Target>
 </Project>
