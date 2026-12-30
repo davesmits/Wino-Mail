@@ -185,5 +185,8 @@ public static class CalendarXamlHelpers
             _ => null
         };
     }
+
+    public static Microsoft.UI.Xaml.GridLength GetPeopleColumnWidth(bool hasAttachments)
+        => new(hasAttachments ? 1 : 2, Microsoft.UI.Xaml.GridUnitType.Star);
 }
 

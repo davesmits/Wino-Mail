@@ -419,11 +419,12 @@
 
         <!--  Event details  -->
         <ScrollViewer Grid.Row="2">
-            <Grid ColumnSpacing="8">
+            <!--  No ColumnSpacing: it would leave a gap beside People when the attachments column is closed.  -->
+            <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="2*" />
-                    <ColumnDefinition Width="1*" />
-                    <ColumnDefinition Width="1*" />
+                    <ColumnDefinition Width="{x:Bind winuiHelpers:CalendarXamlHelpers.GetPeopleColumnWidth(ViewModel.HasAttachments), Mode=OneWay}" />
+                    <ColumnDefinition Width="{x:Bind winuiHelpers:XamlHelpers.GetColumnWidthByVisibility(ViewModel.HasAttachments), Mode=OneWay}" />
                 </Grid.ColumnDefinitions>
 
                 <Grid.RowDefinitions>
@@ -573,6 +574,7 @@
                 <Grid
                     x:Name="PeopleGrid"
                     Grid.Column="1"
+                    Margin="8,12,0,12"
                     Style="{StaticResource EventDetailsPanelGridStyle}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -676,6 +678,7 @@
                 <Grid
                     x:Name="AttachmentsGrid"
                     Grid.Column="2"
+                    Margin="8,12,0,12"
                     Style="{StaticResource EventDetailsPanelGridStyle}"
                     Visibility="{x:Bind ViewModel.HasAttachments, Mode=OneWay}">
                     <Grid.RowDefinitions>
@@ -807,9 +810,11 @@
                         <Setter Target="DetailsGrid.(Grid.ColumnSpan)" Value="3" />
                         <Setter Target="PeopleGrid.(Grid.Row)" Value="1" />
                         <Setter Target="PeopleGrid.(Grid.Column)" Value="0" />
+                        <Setter Target="PeopleGrid.Margin" Value="0,12" />
                         <Setter Target="PeopleGrid.(Grid.ColumnSpan)" Value="3" />
                         <Setter Target="AttachmentsGrid.(Grid.Row)" Value="2" />
                         <Setter Target="AttachmentsGrid.(Grid.Column)" Value="0" />
+                        <Setter Target="AttachmentsGrid.Margin" Value="0,12" />
                         <Setter Target="AttachmentsGrid.(Grid.ColumnSpan)" Value="3" />
                     </VisualState.Setters>
                 </VisualState>
