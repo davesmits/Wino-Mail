@@ -254,6 +254,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         Interlocked.Increment(ref _activeRenderCount);
 
         Task? intelligenceLoadingTask = null;
+        var bodyChange = BeginBodyChange();
 
         try
         {
@@ -271,6 +272,10 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
             _replyAccountId = request.AccountId;
             _messageReader.IsReaderView = IsReaderViewEnabled;
             var renderModel = await _messageReader.RenderAsync(request, cancellationToken);
+
+            // Not left to the end: the intelligence context can take much longer than the body.
+            EndBodyChange(bodyChange);
+            bodyChange = null;
 
             if (!IsStaleRender(renderVersion))
             {
@@ -299,6 +304,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         }
         finally
         {
+            EndBodyChange(bodyChange);
             Interlocked.Decrement(ref _activeRenderCount);
         }
     }
@@ -561,6 +567,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
     private void ResetReaderContentState()
     {
         _currentRenderedHtml = string.Empty;
+        _isBodyReplaced = true;
         _intelligence.ResetContent();
     }
 

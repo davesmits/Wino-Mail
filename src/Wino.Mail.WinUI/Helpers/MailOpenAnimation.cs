@@ -34,12 +34,15 @@ internal static class MailOpenAnimation
 
     private static readonly TimeSpan RevealDuration = TimeSpan.FromMilliseconds(250);
     private static readonly TimeSpan RevealStagger = TimeSpan.FromMilliseconds(40);
+    private static readonly TimeSpan FadeOutDuration = TimeSpan.FromMilliseconds(90);
     private static readonly UISettings UISettings = new();
 
     private static PendingOpen? _pendingOpen;
     private static long _lastOpenTimestamp;
 
     public static bool IsEnabled => UISettings.AnimationsEnabled;
+
+    public static bool IsQuickSwitch { get; private set; }
 
     public static void PrepareOpen(WinoMailListView list, Guid mailId)
     {
@@ -48,10 +51,10 @@ internal static class MailOpenAnimation
         if (!IsEnabled)
             return;
 
-        var isQuickSwitch = Stopwatch.GetElapsedTime(_lastOpenTimestamp) < QuickSwitchInterval;
+        IsQuickSwitch = Stopwatch.GetElapsedTime(_lastOpenTimestamp) < QuickSwitchInterval;
         _lastOpenTimestamp = Stopwatch.GetTimestamp();
 
-        if (isQuickSwitch)
+        if (IsQuickSwitch)
             return;
 
         try
@@ -136,6 +139,33 @@ internal static class MailOpenAnimation
 
         for (var index = 0; index < elements.Length; index++)
             Reveal(elements[index], RevealStagger * index);
+    }
+
+    public static void FadeOut(UIElement element) => MoveTo(element, 0f, RiseDistance, FadeOutDuration);
+
+    /// <summary>
+    /// Brings back an element that <see cref="FadeOut"/> hid, from wherever that has got to. Runs even when
+    /// animations were turned off meanwhile, because the element would stay invisible otherwise.
+    /// </summary>
+    public static void FadeIn(UIElement element) => MoveTo(element, 1f, 0f, RevealDuration);
+
+    private static void MoveTo(UIElement element, float opacity, float offset, TimeSpan duration)
+    {
+        ElementCompositionPreview.SetIsTranslationEnabled(element, true);
+        var visual = ElementCompositionPreview.GetElementVisual(element);
+        var compositor = visual.Compositor;
+        var easing = compositor.CreateCubicBezierEasingFunction(new Vector2(0.1f, 0.9f), new Vector2(0.2f, 1f));
+
+        var fade = compositor.CreateScalarKeyFrameAnimation();
+        fade.InsertKeyFrame(1f, opacity, easing);
+        fade.Duration = duration;
+
+        var move = compositor.CreateVector3KeyFrameAnimation();
+        move.InsertKeyFrame(1f, new Vector3(0f, offset, 0f), easing);
+        move.Duration = duration;
+
+        visual.StartAnimation(nameof(Visual.Opacity), fade);
+        visual.StartAnimation("Translation", move);
     }
 
     private static void Reveal(UIElement element, TimeSpan delay)
