@@ -265,6 +265,7 @@
                         </Grid.ColumnDefinitions>
 
                         <TextBlock
+                            x:Name="SubjectText"
                             VerticalAlignment="Center"
                             AutomationProperties.HeadingLevel="Level1"
                             IsTextSelectionEnabled="True"

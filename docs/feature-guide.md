@@ -499,6 +499,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Light or dark message view ("Dark" / "Light").
   - Zoom. The message wraps again to the reading pane at the new size, so text, tables and images stay inside it instead of scrolling sideways. Windows and Linux: Ctrl+plus, Ctrl+minus, Ctrl+mouse wheel, and Ctrl+0 to reset. macOS, and iPad with a keyboard: Cmd+plus and Cmd+minus. A pinch zooms on every platform with a touch screen or trackpad.
   - Pop out into a window: Windows, macOS, Linux, and iPad (iPad unverified).
+  - Windows: opening a message moves its sender picture from the list row to the reader, and the header rises into place. In a narrow window, going back moves the picture to its row again. Nothing moves when Windows animation effects are off, and the picture stays put when sender pictures are off, the message is slow to load, or messages are switched quickly.
 - **Where:** All platforms: open a message.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.xaml`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.cs`, `src/Wino.Mail.ViewModels/Common/Attachments/MailAttachmentActions.cs`

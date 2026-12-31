@@ -728,6 +728,8 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        AnimateContentChange(e.PropertyName);
+
         if (e.PropertyName == nameof(ViewModel.HasSuggestions))
         {
             UpdateIntelligenceCardVisibility();

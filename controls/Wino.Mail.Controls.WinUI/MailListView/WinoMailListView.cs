@@ -629,6 +629,13 @@ public partial class WinoMailListView : ListView, IDisposable
     }
 
     /// <summary>
+    /// The container that shows a mail, or its thread head when the mail is inside a collapsed
+    /// thread. Null when the row is not realized.
+    /// </summary>
+    public WinoMailListViewItem? GetRealizedRow(Guid stableId)
+        => ResolveVisibleRow(stableId) is { } row ? ContainerFromItem(row) as WinoMailListViewItem : null;
+
+    /// <summary>
     /// Marks the row a context menu was opened from so its hover actions stay visible while the
     /// menu holds the pointer. Pass <see langword="null"/> when the menu closes.
     /// </summary>

@@ -79,12 +79,30 @@ public sealed partial class MailListPage : MailListPageAbstract,
 
     Task<bool> IInnerNavigationHost.NavigateBackAsync(NavigationTransitionEffect effect)
     {
+        var snapshot = MailListView.SelectionSnapshot;
+        var closingMail = snapshot.ActiveItem ?? snapshot.SelectedItems.LastOrDefault();
+        var returnAnimation = closingMail is null
+            ? null
+            : (RenderingFrame.Content as MailRenderingPage)?.PrepareReturnAnimation();
+
         StatePersistenceService.IsReadingMail = false;
 
         WeakReferenceMessenger.Default.Send(new ClearMailSelectionsRequested());
         WeakReferenceMessenger.Default.Send(new DisposeRenderingFrameRequested());
 
+        if (closingMail is not null && returnAnimation is not null)
+            _ = ReturnSenderPictureAsync(returnAnimation, closingMail.StableId);
+
         return Task.FromResult(true);
+    }
+
+    // The list becomes visible only once the cleared selection reached it.
+    private async Task ReturnSenderPictureAsync(ConnectedAnimation animation, Guid mailId)
+    {
+        if (await MailListView.WaitForSelectionSyncAsync())
+            MailOpenAnimation.StartReturn(animation, MailListView, mailId);
+        else
+            animation.Cancel();
     }
 
     // The search bar that opened the filter flyout, while it is open.
@@ -615,6 +633,12 @@ public sealed partial class MailListPage : MailListPageAbstract,
     void IRecipient<ActiveMailItemChangedEvent>.Receive(ActiveMailItemChangedEvent message)
     {
         int requestVersion = ++_mailActivationRequestVersion;
+
+        // Before the activation below: a narrow window hides the list as soon as this message was handled.
+        if (message.SelectedMailItemViewModel is { IsDraft: false } openingMail)
+            MailOpenAnimation.PrepareOpen(MailListView, openingMail.StableId);
+        else
+            MailOpenAnimation.CancelOpen();
 
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
