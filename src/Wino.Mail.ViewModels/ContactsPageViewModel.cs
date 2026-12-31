@@ -1984,6 +1984,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
             _preferencesService?.ContactNameDisplayFormat ?? ContactNameDisplayFormat.ProviderDisplayName,
             _preferencesService?.ContactSortOrder ?? ContactSortOrder.ProviderDisplayName)
         {
+            AccountLabelColorHex = account?.AccountColorHex ?? string.Empty,
             IsSourceLabelVisible = _accounts.Count > 1 && SelectedFilter is null or { Kind: ContactFilterKind.All or ContactFilterKind.Favorites }
         };
     }
@@ -2097,6 +2098,8 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         return current.DisplayFormat != updated.DisplayFormat ||
                current.SortOrder != updated.SortOrder ||
                current.IsSourceLabelVisible != updated.IsSourceLabelVisible ||
+               !string.Equals(current.AccountLabel, updated.AccountLabel, StringComparison.Ordinal) ||
+               !string.Equals(current.AccountLabelColorHex, updated.AccountLabelColorHex, StringComparison.Ordinal) ||
                currentContact.ModifiedAtUtc != updatedContact.ModifiedAtUtc ||
                currentContact.IsFavorite != updatedContact.IsFavorite ||
                currentContact.ContactPictureFileId != updatedContact.ContactPictureFileId ||

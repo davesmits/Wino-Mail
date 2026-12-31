@@ -986,7 +986,9 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Contact layouts
 - **What:** Shows the contacts as "List", "Columns" or "Cards". The choice is kept.
-  - "List" shows the email address and phone number in their own columns when the pane is wide enough, and in one line below the name otherwise. Click one to write a mail or start a call.
+  - "List" has columns for the name, "Contact information" and "Categories" when the pane is wide enough, and one for the "Company" in a wide window. Click an email address or phone number to write a mail or start a call. A narrow pane shows the name with one line below it, and buttons to mail and call.
+  - A count such as "+1" after an address, number or category stands for more of them. Hover it to see them all.
+  - The "More actions" button of a list row opens the same menu as a right-click.
   - "Columns" shows more people at once, with the job and company below the name.
   - "Cards" has a "Mail" and a "Call" button on each card, for contacts with an email address or a phone number.
   - The account name shows only when contacts of several accounts are listed together.

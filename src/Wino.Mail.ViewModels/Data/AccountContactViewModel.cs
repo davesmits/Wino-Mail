@@ -39,6 +39,49 @@ public partial class AccountContactViewModel : ObservableObject, IMailItemDispla
 
     /// <summary>False where every contact on screen comes from the same account, so naming it on each row says nothing.</summary>
     public bool IsSourceLabelVisible { get; init; } = true;
+
+    /// <summary>The account by its own name, or the source for a contact without an account.</summary>
+    public string AccountLabel { get; }
+
+    /// <summary>The color the user gave the account. Empty when there is none.</summary>
+    public string AccountLabelColorHex { get; init; } = string.Empty;
+
+    /// <summary>The work address is the better hint next to a company, so its city comes first.</summary>
+    public string City => (SourceContact.PostalAddresses ?? [])
+        .Where(address => !string.IsNullOrWhiteSpace(address.City))
+        .OrderByDescending(address => address.Kind == ContactPostalAddressKind.Business)
+        .Select(address => address.City.Trim())
+        .FirstOrDefault() ?? string.Empty;
+
+    public string CompanyName => SourceContact.CompanyName ?? string.Empty;
+
+    /// <summary>Second line below the company: the department, else the city. Empty without a company.</summary>
+    public string CompanyDetail => string.IsNullOrWhiteSpace(CompanyName)
+        ? string.Empty
+        : string.IsNullOrWhiteSpace(SourceContact.Department) ? City : SourceContact.Department;
+
+    /// <summary>Line below the name where the company has its own column.</summary>
+    public string JobTitleOrCity => !string.IsNullOrWhiteSpace(SourceContact.JobTitle)
+        ? SourceContact.JobTitle
+        : string.IsNullOrWhiteSpace(CompanyName) ? City : string.Empty;
+
+    /// <summary>Line below the name where the company has no column of its own.</summary>
+    public string JobTitleCompanyOrCity => string.IsNullOrWhiteSpace(JobTitleOrCompany) ? City : JobTitleOrCompany;
+
+    public string OtherEmailAddresses => string.Join(Environment.NewLine, GetOtherEmailAddresses());
+    public string OtherEmailAddressesCountText => FormatHiddenCount(GetOtherEmailAddresses().Count);
+    public string OtherPhoneNumbers => string.Join(Environment.NewLine, GetOtherPhoneNumbers());
+    public string OtherPhoneNumbersCountText => FormatHiddenCount(GetOtherPhoneNumbers().Count);
+
+    /// <summary>Categories that fit in a list row with columns.</summary>
+    public MailCategory[] RowCategories => TakeCategories(2);
+    public string RowHiddenCategoriesText => FormatHiddenCount((SourceContact.Categories?.Count ?? 0) - 2);
+
+    /// <summary>Categories that fit in a narrow list row.</summary>
+    public MailCategory[] NarrowRowCategories => TakeCategories(1);
+    public string NarrowRowHiddenCategoriesText => FormatHiddenCount((SourceContact.Categories?.Count ?? 0) - 1);
+
+    public string CategoryNames => string.Join(", ", (SourceContact.Categories ?? []).Select(category => category.Name));
     public bool IsEditable { get; }
     public bool CanEdit => IsEditable;
     public bool CanDelete => IsEditable;
@@ -130,6 +173,7 @@ public partial class AccountContactViewModel : ObservableObject, IMailItemDispla
         IsRootContact = contact.IsRootContact;
         IsOverridden = contact.IsOverridden;
         var sourceName = SourceDisplayName(contact.SourceKind);
+        AccountLabel = string.IsNullOrWhiteSpace(accountName) ? sourceName : accountName;
         SourceLabel = string.IsNullOrWhiteSpace(accountName) ? sourceName : $"{accountName} · {sourceName}";
         IsEditable = contact.SourceKind == ContactSourceKind.Local || isAuthorized;
     }
@@ -167,11 +211,41 @@ public partial class AccountContactViewModel : ObservableObject, IMailItemDispla
         OnPropertyChanged(nameof(FavoriteActionText));
         OnPropertyChanged(nameof(FirstName));
         OnPropertyChanged(nameof(JobTitleOrCompany));
+        OnPropertyChanged(nameof(City));
+        OnPropertyChanged(nameof(CompanyName));
+        OnPropertyChanged(nameof(CompanyDetail));
+        OnPropertyChanged(nameof(JobTitleOrCity));
+        OnPropertyChanged(nameof(JobTitleCompanyOrCity));
+        OnPropertyChanged(nameof(OtherEmailAddresses));
+        OnPropertyChanged(nameof(OtherEmailAddressesCountText));
+        OnPropertyChanged(nameof(OtherPhoneNumbers));
+        OnPropertyChanged(nameof(OtherPhoneNumbersCountText));
+        OnPropertyChanged(nameof(RowCategories));
+        OnPropertyChanged(nameof(RowHiddenCategoriesText));
+        OnPropertyChanged(nameof(NarrowRowCategories));
+        OnPropertyChanged(nameof(NarrowRowHiddenCategoriesText));
+        OnPropertyChanged(nameof(CategoryNames));
         OnPropertyChanged(nameof(InitialLetter));
         OnPropertyChanged(nameof(ShortDisplayName));
         OnPropertyChanged(nameof(DisplayName));
         OnPropertyChanged(nameof(SenderContact));
     }
+
+    private List<string> GetOtherEmailAddresses()
+        => GetOtherValues((SourceContact.EmailAddresses ?? []).Select(item => item.Address), PrimaryEmailAddress);
+
+    private List<string> GetOtherPhoneNumbers()
+        => GetOtherValues((SourceContact.PhoneNumbers ?? []).Select(item => item.Number), PrimaryPhoneNumber);
+
+    private static List<string> GetOtherValues(IEnumerable<string> values, string primary)
+        => values
+            .Where(value => !string.IsNullOrWhiteSpace(value) && !string.Equals(value, primary, StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    private MailCategory[] TakeCategories(int count) => (SourceContact.Categories ?? []).Take(count).ToArray();
+
+    private static string FormatHiddenCount(int count) => count > 0 ? $"+{count}" : string.Empty;
 
     private static string GetDisplayName(AccountContact contact, ContactNameDisplayFormat format)
     {

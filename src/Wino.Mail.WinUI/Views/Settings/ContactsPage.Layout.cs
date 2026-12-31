@@ -11,8 +11,11 @@ namespace Wino.Mail.WinUI.Views.Settings;
 
 public sealed partial class ContactsPage
 {
-    /// <summary>From this width a list row has room for the email address and the phone number next to the name.</summary>
-    private const double WideListMinWidth = 860;
+    /// <summary>From this width a list row has columns for the contact information and the categories.</summary>
+    private const double MediumListMinWidth = 720;
+
+    /// <summary>From this width a list row also has a column for the company.</summary>
+    private const double WideListMinWidth = 1040;
 
     private readonly UISettings _uiSettings = new();
     private string _contactsLayoutState = string.Empty;
@@ -50,9 +53,7 @@ public sealed partial class ContactsPage
         {
             ContactListLayout.Columns => "ColumnsState",
             ContactListLayout.Cards => "CardsState",
-            _ => ContactsListView.ActualWidth >= WideListMinWidth * _uiSettings.TextScaleFactor
-                ? "WideListState"
-                : "NarrowListState"
+            _ => GetListState(ContactsListView.ActualWidth / _uiSettings.TextScaleFactor)
         };
 
         if (state == _contactsLayoutState || !VisualStateManager.GoToState(this, state, false))
@@ -61,6 +62,14 @@ public sealed partial class ContactsPage
         _contactsLayoutState = state;
         return true;
     }
+
+    private static string GetListState(double width)
+        => width switch
+        {
+            >= WideListMinWidth => "WideListState",
+            >= MediumListMinWidth => "MediumListState",
+            _ => "NarrowListState"
+        };
 
     /// <summary>
     /// ItemsWrapGrid gives every item one fixed size, so the width is shared out over as many

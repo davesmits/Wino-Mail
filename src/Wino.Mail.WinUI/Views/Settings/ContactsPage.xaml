@@ -25,12 +25,14 @@
 
         <DataTemplate x:Key="ContactCategoryChipTemplate" x:DataType="mail:MailCategory">
             <Border
-                Margin="0,2,4,0"
-                Padding="6,1"
-                Background="{x:Bind winuiHelpers:XamlHelpers.GetSolidColorBrushFromHex(BackgroundColorHex), Mode=OneTime}"
+                Padding="7,1"
+                Background="{x:Bind winuiHelpers:XamlHelpers.GetCategoryChipBackgroundBrush(BackgroundColorHex), Mode=OneTime}"
+                BorderBrush="{x:Bind winuiHelpers:XamlHelpers.GetCategoryChipBorderBrush(TextColorHex, BackgroundColorHex), Mode=OneTime}"
+                BorderThickness="1"
                 CornerRadius="4">
                 <TextBlock
-                    Foreground="{x:Bind winuiHelpers:XamlHelpers.GetCategoryTextBrush(TextColorHex, BackgroundColorHex), Mode=OneTime}"
+                    MaxWidth="120"
+                    Foreground="{x:Bind winuiHelpers:XamlHelpers.GetCategoryChipTextBrush(TextColorHex, BackgroundColorHex), Mode=OneTime}"
                     Style="{StaticResource CaptionTextBlockStyle}"
                     Text="{x:Bind Name, Mode=OneTime}"
                     TextTrimming="CharacterEllipsis" />
@@ -38,8 +40,21 @@
         </DataTemplate>
 
         <ItemsPanelTemplate x:Key="ContactCategoryPanel">
-            <StackPanel Orientation="Horizontal" />
+            <StackPanel Orientation="Horizontal" Spacing="6" />
         </ItemsPanelTemplate>
+
+        <!--  Columns and cards stand apart; list rows touch, because a line divides them.  -->
+        <Style
+            x:Key="ContactTileContainerStyle"
+            BasedOn="{StaticResource DefaultListViewItemStyle}"
+            TargetType="ListViewItem">
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        </Style>
 
         <!--  Item sizes are placeholders: ContactsPage.Layout.cs fits them to the pane width and the text size.  -->
         <ItemsPanelTemplate x:Key="ContactWrapPanel">
@@ -67,12 +82,187 @@
             </Grid>
         </DataTemplate>
 
-        <!--  List row. The star is always present so hover does not shift the layout.  -->
+        <!--  Parts that the list rows below share.  -->
+        <DataTemplate x:Key="ContactNameLineTemplate" x:DataType="viewModels:AccountContactViewModel">
+            <Grid HorizontalAlignment="Left" ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    Grid.Column="0"
+                    FontSize="15"
+                    FontWeight="SemiBold"
+                    Text="{x:Bind Name, Mode=OneWay, TargetNullValue=''}"
+                    TextTrimming="CharacterEllipsis" />
+                <StackPanel
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="5"
+                    ToolTipService.ToolTip="{x:Bind SourceLabel, Mode=OneTime}"
+                    Visibility="{x:Bind IsSourceLabelVisible, Mode=OneTime}">
+                    <Ellipse
+                        Width="7"
+                        Height="7"
+                        VerticalAlignment="Center"
+                        Fill="{x:Bind winuiHelpers:XamlHelpers.GetSolidColorBrushFromHex(AccountLabelColorHex), Mode=OneTime}"
+                        Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(AccountLabelColorHex), Mode=OneTime}" />
+                    <TextBlock
+                        MaxWidth="120"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind AccountLabel, Mode=OneTime}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ContactInformationTemplate" x:DataType="viewModels:AccountContactViewModel">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid
+                    Grid.Row="0"
+                    HorizontalAlignment="Left"
+                    ColumnSpacing="4"
+                    Visibility="{x:Bind CanSendMail, Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button
+                        Grid.Column="0"
+                        MinHeight="24"
+                        Padding="6,1"
+                        AutomationProperties.AutomationId="ContactsPageRowSendMail"
+                        AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetItemActionAutomationName(domain:Translator.ContactAction_SendMail, Name), Mode=OneWay}"
+                        Click="SendMailToContact_Click"
+                        CommandParameter="{x:Bind}"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        ToolTipService.ToolTip="{x:Bind PrimaryEmailAddress, Mode=OneWay}">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <coreControls:WinoFontIcon
+                                Grid.Column="0"
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="14"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Icon="Mail" />
+                            <TextBlock
+                                Grid.Column="1"
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                Text="{x:Bind PrimaryEmailAddress, Mode=OneWay}"
+                                TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </Button>
+                    <TextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{x:Bind OtherEmailAddresses, Mode=OneWay}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind OtherEmailAddressesCountText, Mode=OneWay}"
+                        ToolTipService.ToolTip="{x:Bind OtherEmailAddresses, Mode=OneWay}"
+                        Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(OtherEmailAddressesCountText), Mode=OneWay}" />
+                </Grid>
+                <Grid
+                    Grid.Row="1"
+                    HorizontalAlignment="Left"
+                    ColumnSpacing="4"
+                    Visibility="{x:Bind CanCall, Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button
+                        Grid.Column="0"
+                        MinHeight="24"
+                        Padding="6,1"
+                        AutomationProperties.AutomationId="ContactsPageRowCall"
+                        AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetItemActionAutomationName(domain:Translator.ContactAction_Call, Name), Mode=OneWay}"
+                        Click="CallContact_Click"
+                        CommandParameter="{x:Bind}"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        ToolTipService.ToolTip="{x:Bind PrimaryPhoneNumber, Mode=OneWay}">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <coreControls:WinoFontIcon
+                                Grid.Column="0"
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="14"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Icon="Phone" />
+                            <TextBlock
+                                Grid.Column="1"
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                Text="{x:Bind PrimaryPhoneNumber, Mode=OneWay}"
+                                TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </Button>
+                    <TextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{x:Bind OtherPhoneNumbers, Mode=OneWay}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind OtherPhoneNumbersCountText, Mode=OneWay}"
+                        ToolTipService.ToolTip="{x:Bind OtherPhoneNumbers, Mode=OneWay}"
+                        Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(OtherPhoneNumbersCountText), Mode=OneWay}" />
+                </Grid>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ContactRowActionsTemplate" x:DataType="viewModels:AccountContactViewModel">
+            <StackPanel Orientation="Horizontal">
+                <Button
+                    Width="36"
+                    Height="36"
+                    Padding="0"
+                    AutomationProperties.AutomationId="ContactsPageFavoriteToggle"
+                    AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetItemActionAutomationName(FavoriteActionText, Name), Mode=OneWay}"
+                    Click="ToggleFavorite_Click"
+                    CommandParameter="{x:Bind}"
+                    Content="{x:Bind}"
+                    ContentTemplate="{StaticResource ContactStarTemplate}"
+                    Style="{StaticResource SubtleButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind winuiHelpers:XamlHelpers.GetFavoriteTooltip(IsFavorite), Mode=OneWay}" />
+                <Button
+                    Width="36"
+                    Height="36"
+                    Padding="0"
+                    AutomationProperties.AutomationId="ContactsPageRowMoreActions"
+                    AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetItemActionAutomationName(domain:Translator.AccountAlias_MoreActions, Name), Mode=OneWay}"
+                    Click="ContactMoreActions_Click"
+                    CommandParameter="{x:Bind}"
+                    Style="{StaticResource SubtleButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind domain:Translator.AccountAlias_MoreActions, Mode=OneTime}">
+                    <coreControls:WinoFontIcon
+                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                        FontSize="16"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Icon="More" />
+                </Button>
+            </StackPanel>
+        </DataTemplate>
+
+        <!--  List row for a narrow pane. The star is always present so hover does not shift the layout.  -->
         <DataTemplate x:Key="ContactTemplate" x:DataType="viewModels:AccountContactViewModel">
             <Grid
-                Padding="8,6"
+                MinHeight="64"
+                Padding="8,7"
                 winuiHelpers:Accessibility.ContainerName="{x:Bind winuiHelpers:XamlHelpers.GetContactAutomationName(Name, EmailAndPhone, SourceLabel, IsFavorite), Mode=OneWay}"
-                ColumnSpacing="12"
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,0,0,1"
+                ColumnSpacing="14"
                 ContextRequested="ContactCardContextRequested"
                 ToolTipService.ToolTip="{x:Bind EmailAndPhone, Mode=OneWay}">
                 <Grid.ColumnDefinitions>
@@ -83,8 +273,8 @@
 
                 <mailControls:WinoContactPicture
                     Grid.Column="0"
-                    Width="40"
-                    Height="40"
+                    Width="44"
+                    Height="44"
                     ContactPicture="{x:Bind winuiHelpers:XamlHelpers.GetContactPicture(SenderContact, FromName, FromAddress), Mode=OneWay}"
                     IsFaviconEnabled="{x:Bind winuiHelpers:XamlHelpers.GetFaviconEnabled(), Mode=OneTime}"
                     IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}" />
@@ -93,169 +283,294 @@
                     Grid.Column="1"
                     VerticalAlignment="Center"
                     Spacing="1">
-                    <TextBlock
-                        FontWeight="SemiBold"
-                        Text="{x:Bind Name, Mode=OneWay, TargetNullValue=''}"
-                        TextTrimming="CharacterEllipsis" />
+                    <Grid HorizontalAlignment="Left" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Grid.Column="0"
+                            FontSize="15"
+                            FontWeight="SemiBold"
+                            Text="{x:Bind Name, Mode=OneWay, TargetNullValue=''}"
+                            TextTrimming="CharacterEllipsis" />
+                        <Grid
+                            Grid.Column="1"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            ColumnSpacing="6"
+                            ToolTipService.ToolTip="{x:Bind CategoryNames, Mode=OneWay}"
+                            Visibility="{x:Bind HasCategories, Mode=OneWay}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ItemsControl
+                                Grid.Column="0"
+                                IsTabStop="False"
+                                ItemTemplate="{StaticResource ContactCategoryChipTemplate}"
+                                ItemsPanel="{StaticResource ContactCategoryPanel}"
+                                ItemsSource="{x:Bind NarrowRowCategories, Mode=OneWay}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind NarrowRowHiddenCategoriesText, Mode=OneWay}"
+                                Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(NarrowRowHiddenCategoriesText), Mode=OneWay}" />
+                        </Grid>
+                    </Grid>
                     <TextBlock
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind EmailAndPhone, Mode=OneWay}"
+                        Text="{x:Bind Summary, Mode=OneWay}"
                         TextTrimming="CharacterEllipsis"
-                        Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(EmailAndPhone), Mode=OneWay}" />
-                    <TextBlock
-                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind SourceLabel, Mode=OneTime}"
-                        TextTrimming="CharacterEllipsis"
-                        Visibility="{x:Bind IsSourceLabelVisible, Mode=OneTime}" />
-                    <ItemsControl
-                        ItemTemplate="{StaticResource ContactCategoryChipTemplate}"
-                        ItemsPanel="{StaticResource ContactCategoryPanel}"
-                        ItemsSource="{x:Bind Categories, Mode=OneWay}"
-                        Visibility="{x:Bind HasCategories, Mode=OneWay}" />
+                        Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(Summary), Mode=OneWay}" />
                 </StackPanel>
 
-                <Button
+                <StackPanel
                     Grid.Column="2"
                     VerticalAlignment="Center"
-                    AutomationProperties.AutomationId="ContactsPageFavoriteToggle"
-                    AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetItemActionAutomationName(FavoriteActionText, Name), Mode=OneWay}"
-                    Click="ToggleFavorite_Click"
-                    CommandParameter="{x:Bind}"
-                    Content="{x:Bind}"
-                    ContentTemplate="{StaticResource ContactStarTemplate}"
-                    Style="{StaticResource SubtleButtonStyle}"
-                    ToolTipService.ToolTip="{x:Bind winuiHelpers:XamlHelpers.GetFavoriteTooltip(IsFavorite), Mode=OneWay}" />
+                    Orientation="Horizontal">
+                    <Button
+                        Width="36"
+                        Height="36"
+                        Padding="0"
+                        AutomationProperties.AutomationId="ContactsPageRowSendMail"
+                        AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetItemActionAutomationName(domain:Translator.ContactAction_SendMail, Name), Mode=OneWay}"
+                        Click="SendMailToContact_Click"
+                        CommandParameter="{x:Bind}"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        ToolTipService.ToolTip="{x:Bind domain:Translator.ContactAction_SendMail, Mode=OneTime}"
+                        Visibility="{x:Bind CanSendMail, Mode=OneWay}">
+                        <coreControls:WinoFontIcon
+                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                            FontSize="16"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            Icon="Mail" />
+                    </Button>
+                    <Button
+                        Width="36"
+                        Height="36"
+                        Padding="0"
+                        AutomationProperties.AutomationId="ContactsPageRowCall"
+                        AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetItemActionAutomationName(domain:Translator.ContactAction_Call, Name), Mode=OneWay}"
+                        Click="CallContact_Click"
+                        CommandParameter="{x:Bind}"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        ToolTipService.ToolTip="{x:Bind domain:Translator.ContactAction_Call, Mode=OneTime}"
+                        Visibility="{x:Bind CanCall, Mode=OneWay}">
+                        <coreControls:WinoFontIcon
+                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                            FontSize="16"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            Icon="Phone" />
+                    </Button>
+                    <Button
+                        Width="36"
+                        Height="36"
+                        Padding="0"
+                        AutomationProperties.AutomationId="ContactsPageFavoriteToggle"
+                        AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetItemActionAutomationName(FavoriteActionText, Name), Mode=OneWay}"
+                        Click="ToggleFavorite_Click"
+                        CommandParameter="{x:Bind}"
+                        Content="{x:Bind}"
+                        ContentTemplate="{StaticResource ContactStarTemplate}"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        ToolTipService.ToolTip="{x:Bind winuiHelpers:XamlHelpers.GetFavoriteTooltip(IsFavorite), Mode=OneWay}" />
+                </StackPanel>
             </Grid>
         </DataTemplate>
 
-        <!--  List row for a wide pane, with the email address and phone number in columns of their own.  -->
+        <!--  List row with columns for the contact information and the categories. Keep the columns in step with MediumListHeader.  -->
+        <DataTemplate x:Key="ContactMediumTemplate" x:DataType="viewModels:AccountContactViewModel">
+            <Grid
+                MinHeight="64"
+                Padding="8,7"
+                winuiHelpers:Accessibility.ContainerName="{x:Bind winuiHelpers:XamlHelpers.GetContactAutomationName(Name, EmailAndPhone, SourceLabel, IsFavorite), Mode=OneWay}"
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,0,0,1"
+                ContextRequested="ContactCardContextRequested">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="1360" />
+                    <ColumnDefinition Width="0.001*" />
+                </Grid.ColumnDefinitions>
+                <Grid Grid.Column="0" ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="44" />
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="3.2*" />
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="72" />
+                    </Grid.ColumnDefinitions>
+
+                    <mailControls:WinoContactPicture
+                        Grid.Column="0"
+                        Width="44"
+                        Height="44"
+                        ContactPicture="{x:Bind winuiHelpers:XamlHelpers.GetContactPicture(SenderContact, FromName, FromAddress), Mode=OneWay}"
+                        IsFaviconEnabled="{x:Bind winuiHelpers:XamlHelpers.GetFaviconEnabled(), Mode=OneTime}"
+                        IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}" />
+
+                    <StackPanel
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Spacing="1">
+                        <ContentPresenter
+                            HorizontalContentAlignment="Stretch"
+                            Content="{x:Bind}"
+                            ContentTemplate="{StaticResource ContactNameLineTemplate}" />
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind JobTitleCompanyOrCity, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis"
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(JobTitleCompanyOrCity), Mode=OneWay}" />
+                    </StackPanel>
+
+                    <ContentPresenter
+                        Grid.Column="2"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalAlignment="Center"
+                        Content="{x:Bind}"
+                        ContentTemplate="{StaticResource ContactInformationTemplate}" />
+
+                    <Grid
+                        Grid.Column="3"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        ColumnSpacing="6"
+                        ToolTipService.ToolTip="{x:Bind CategoryNames, Mode=OneWay}"
+                        Visibility="{x:Bind HasCategories, Mode=OneWay}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ItemsControl
+                            Grid.Column="0"
+                            IsTabStop="False"
+                            ItemTemplate="{StaticResource ContactCategoryChipTemplate}"
+                            ItemsPanel="{StaticResource ContactCategoryPanel}"
+                            ItemsSource="{x:Bind RowCategories, Mode=OneWay}" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind RowHiddenCategoriesText, Mode=OneWay}"
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(RowHiddenCategoriesText), Mode=OneWay}" />
+                    </Grid>
+
+                    <ContentPresenter
+                        Grid.Column="4"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalAlignment="Center"
+                        Content="{x:Bind}"
+                        ContentTemplate="{StaticResource ContactRowActionsTemplate}" />
+                </Grid>
+            </Grid>
+        </DataTemplate>
+
+        <!--  List row that also has a column for the company. Keep the columns in step with WideListHeader.  -->
         <DataTemplate x:Key="ContactWideTemplate" x:DataType="viewModels:AccountContactViewModel">
             <Grid
-                Padding="8,6"
+                MinHeight="64"
+                Padding="8,7"
                 winuiHelpers:Accessibility.ContainerName="{x:Bind winuiHelpers:XamlHelpers.GetContactAutomationName(Name, EmailAndPhone, SourceLabel, IsFavorite), Mode=OneWay}"
-                ColumnSpacing="12"
-                ContextRequested="ContactCardContextRequested"
-                ToolTipService.ToolTip="{x:Bind EmailAndPhone, Mode=OneWay}">
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,0,0,1"
+                ContextRequested="ContactCardContextRequested">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="3*" />
-                    <ColumnDefinition Width="3*" />
-                    <ColumnDefinition Width="170" />
-                    <ColumnDefinition Width="1.5*" />
-                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" MaxWidth="1360" />
+                    <ColumnDefinition Width="0.001*" />
                 </Grid.ColumnDefinitions>
+                <Grid Grid.Column="0" ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="44" />
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="2.2*" />
+                        <ColumnDefinition Width="2.2*" />
+                        <ColumnDefinition Width="72" />
+                    </Grid.ColumnDefinitions>
 
-                <mailControls:WinoContactPicture
-                    Grid.Column="0"
-                    Width="40"
-                    Height="40"
-                    ContactPicture="{x:Bind winuiHelpers:XamlHelpers.GetContactPicture(SenderContact, FromName, FromAddress), Mode=OneWay}"
-                    IsFaviconEnabled="{x:Bind winuiHelpers:XamlHelpers.GetFaviconEnabled(), Mode=OneTime}"
-                    IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}" />
+                    <mailControls:WinoContactPicture
+                        Grid.Column="0"
+                        Width="44"
+                        Height="44"
+                        ContactPicture="{x:Bind winuiHelpers:XamlHelpers.GetContactPicture(SenderContact, FromName, FromAddress), Mode=OneWay}"
+                        IsFaviconEnabled="{x:Bind winuiHelpers:XamlHelpers.GetFaviconEnabled(), Mode=OneTime}"
+                        IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}" />
 
-                <StackPanel
-                    Grid.Column="1"
-                    VerticalAlignment="Center"
-                    Spacing="1">
-                    <TextBlock
-                        FontWeight="SemiBold"
-                        Text="{x:Bind Name, Mode=OneWay, TargetNullValue=''}"
-                        TextTrimming="CharacterEllipsis" />
-                    <TextBlock
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind JobTitleOrCompany, Mode=OneWay}"
-                        TextTrimming="CharacterEllipsis"
-                        Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(JobTitleOrCompany), Mode=OneWay}" />
-                    <TextBlock
-                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind SourceLabel, Mode=OneTime}"
-                        TextTrimming="CharacterEllipsis"
-                        Visibility="{x:Bind IsSourceLabelVisible, Mode=OneTime}" />
-                </StackPanel>
-
-                <Button
-                    Grid.Column="2"
-                    Padding="8,4"
-                    HorizontalAlignment="Left"
-                    VerticalAlignment="Center"
-                    AutomationProperties.AutomationId="ContactsPageRowSendMail"
-                    AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetItemActionAutomationName(domain:Translator.ContactAction_SendMail, Name), Mode=OneWay}"
-                    Click="SendMailToContact_Click"
-                    CommandParameter="{x:Bind}"
-                    Style="{StaticResource SubtleButtonStyle}"
-                    ToolTipService.ToolTip="{x:Bind PrimaryEmailAddress, Mode=OneWay}"
-                    Visibility="{x:Bind CanSendMail, Mode=OneWay}">
-                    <Grid ColumnSpacing="8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <coreControls:WinoFontIcon
-                            Grid.Column="0"
-                            FontFamily="{ThemeResource WinoIconFontFamily}"
-                            FontSize="14"
+                    <StackPanel
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Spacing="1">
+                        <ContentPresenter
+                            HorizontalContentAlignment="Stretch"
+                            Content="{x:Bind}"
+                            ContentTemplate="{StaticResource ContactNameLineTemplate}" />
+                        <TextBlock
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Icon="Mail" />
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind JobTitleOrCity, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis"
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(JobTitleOrCity), Mode=OneWay}" />
+                    </StackPanel>
+
+                    <ContentPresenter
+                        Grid.Column="2"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalAlignment="Center"
+                        Content="{x:Bind}"
+                        ContentTemplate="{StaticResource ContactInformationTemplate}" />
+
+                    <StackPanel
+                        Grid.Column="3"
+                        VerticalAlignment="Center"
+                        Spacing="1">
+                        <TextBlock Text="{x:Bind CompanyName, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind CompanyDetail, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis"
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(CompanyDetail), Mode=OneWay}" />
+                    </StackPanel>
+
+                    <Grid
+                        Grid.Column="4"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        ColumnSpacing="6"
+                        ToolTipService.ToolTip="{x:Bind CategoryNames, Mode=OneWay}"
+                        Visibility="{x:Bind HasCategories, Mode=OneWay}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ItemsControl
+                            Grid.Column="0"
+                            IsTabStop="False"
+                            ItemTemplate="{StaticResource ContactCategoryChipTemplate}"
+                            ItemsPanel="{StaticResource ContactCategoryPanel}"
+                            ItemsSource="{x:Bind RowCategories, Mode=OneWay}" />
                         <TextBlock
                             Grid.Column="1"
-                            Text="{x:Bind PrimaryEmailAddress, Mode=OneWay}"
-                            TextTrimming="CharacterEllipsis" />
-                    </Grid>
-                </Button>
-
-                <Button
-                    Grid.Column="3"
-                    Padding="8,4"
-                    HorizontalAlignment="Left"
-                    VerticalAlignment="Center"
-                    AutomationProperties.AutomationId="ContactsPageRowCall"
-                    AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetItemActionAutomationName(domain:Translator.ContactAction_Call, Name), Mode=OneWay}"
-                    Click="CallContact_Click"
-                    CommandParameter="{x:Bind}"
-                    Style="{StaticResource SubtleButtonStyle}"
-                    ToolTipService.ToolTip="{x:Bind PrimaryPhoneNumber, Mode=OneWay}"
-                    Visibility="{x:Bind CanCall, Mode=OneWay}">
-                    <Grid ColumnSpacing="8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <coreControls:WinoFontIcon
-                            Grid.Column="0"
-                            FontFamily="{ThemeResource WinoIconFontFamily}"
-                            FontSize="14"
+                            VerticalAlignment="Center"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Icon="Phone" />
-                        <TextBlock
-                            Grid.Column="1"
-                            Text="{x:Bind PrimaryPhoneNumber, Mode=OneWay}"
-                            TextTrimming="CharacterEllipsis" />
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind RowHiddenCategoriesText, Mode=OneWay}"
+                            Visibility="{x:Bind winuiHelpers:XamlHelpers.TextToVisibility(RowHiddenCategoriesText), Mode=OneWay}" />
                     </Grid>
-                </Button>
 
-                <ItemsControl
-                    Grid.Column="4"
-                    VerticalAlignment="Center"
-                    ItemTemplate="{StaticResource ContactCategoryChipTemplate}"
-                    ItemsPanel="{StaticResource ContactCategoryPanel}"
-                    ItemsSource="{x:Bind Categories, Mode=OneWay}"
-                    Visibility="{x:Bind HasCategories, Mode=OneWay}" />
-
-                <Button
-                    Grid.Column="5"
-                    VerticalAlignment="Center"
-                    AutomationProperties.AutomationId="ContactsPageFavoriteToggle"
-                    AutomationProperties.Name="{x:Bind winuiHelpers:XamlHelpers.GetItemActionAutomationName(FavoriteActionText, Name), Mode=OneWay}"
-                    Click="ToggleFavorite_Click"
-                    CommandParameter="{x:Bind}"
-                    Content="{x:Bind}"
-                    ContentTemplate="{StaticResource ContactStarTemplate}"
-                    Style="{StaticResource SubtleButtonStyle}"
-                    ToolTipService.ToolTip="{x:Bind winuiHelpers:XamlHelpers.GetFavoriteTooltip(IsFavorite), Mode=OneWay}" />
+                    <ContentPresenter
+                        Grid.Column="5"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalAlignment="Center"
+                        Content="{x:Bind}"
+                        ContentTemplate="{StaticResource ContactRowActionsTemplate}" />
+                </Grid>
             </Grid>
         </DataTemplate>
 
@@ -355,6 +670,7 @@
                         TextTrimming="CharacterEllipsis"
                         Visibility="{x:Bind IsSourceLabelVisible, Mode=OneTime}" />
                     <ItemsControl
+                        Margin="0,2,0,0"
                         HorizontalAlignment="Center"
                         ItemTemplate="{StaticResource ContactCategoryChipTemplate}"
                         ItemsPanel="{StaticResource ContactCategoryPanel}"
@@ -497,33 +813,119 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <Grid
-                Grid.Row="0"
-                Padding="18,10,12,8"
-                ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+            <StackPanel Grid.Row="0">
+                <Grid
+                    Padding="18,10,12,8"
+                    ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                <TextBlock
-                    Grid.Column="0"
-                    VerticalAlignment="Center"
-                    Style="{StaticResource BodyStrongTextBlockStyle}"
-                    Text="{x:Bind ViewModel.SelectedFilter.Name, Mode=OneWay}"
-                    TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        Grid.Column="0"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{x:Bind ViewModel.SelectedFilter.Name, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
 
-                <controls:Segmented
-                    Grid.Column="1"
-                    VerticalAlignment="Center"
-                    AutomationProperties.AutomationId="ContactsPageLayoutPicker"
-                    AutomationProperties.Name="{x:Bind domain:Translator.ContactsPage_Layout, Mode=OneTime}"
-                    SelectedIndex="{x:Bind ViewModel.SelectedListLayoutIndex, Mode=TwoWay}">
-                    <controls:SegmentedItem AutomationProperties.AutomationId="ContactsPageLayoutList" Content="{x:Bind domain:Translator.ContactsPage_LayoutList, Mode=OneTime}" />
-                    <controls:SegmentedItem AutomationProperties.AutomationId="ContactsPageLayoutColumns" Content="{x:Bind domain:Translator.ContactsPage_LayoutColumns, Mode=OneTime}" />
-                    <controls:SegmentedItem AutomationProperties.AutomationId="ContactsPageLayoutCards" Content="{x:Bind domain:Translator.ContactsPage_LayoutCards, Mode=OneTime}" />
-                </controls:Segmented>
-            </Grid>
+                    <controls:Segmented
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="ContactsPageLayoutPicker"
+                        AutomationProperties.Name="{x:Bind domain:Translator.ContactsPage_Layout, Mode=OneTime}"
+                        SelectedIndex="{x:Bind ViewModel.SelectedListLayoutIndex, Mode=TwoWay}">
+                        <controls:SegmentedItem AutomationProperties.AutomationId="ContactsPageLayoutList" Content="{x:Bind domain:Translator.ContactsPage_LayoutList, Mode=OneTime}" />
+                        <controls:SegmentedItem AutomationProperties.AutomationId="ContactsPageLayoutColumns" Content="{x:Bind domain:Translator.ContactsPage_LayoutColumns, Mode=OneTime}" />
+                        <controls:SegmentedItem AutomationProperties.AutomationId="ContactsPageLayoutCards" Content="{x:Bind domain:Translator.ContactsPage_LayoutCards, Mode=OneTime}" />
+                    </controls:Segmented>
+                </Grid>
+
+                <!--  Column headings of the list. The layout states show the one that matches the row template.  -->
+                <Grid Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsEmpty), Mode=OneWay}">
+                    <Grid
+                        x:Name="MediumListHeader"
+                        Padding="18,4,18,8"
+                        Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MaxWidth="1360" />
+                            <ColumnDefinition Width="0.001*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid Grid.Column="0" ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="44" />
+                                <ColumnDefinition Width="3*" />
+                                <ColumnDefinition Width="3.2*" />
+                                <ColumnDefinition Width="2*" />
+                                <ColumnDefinition Width="72" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Grid.Column="1"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind domain:Translator.ContactEditDialog_NameHeader, Mode=OneTime}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Grid.Column="2"
+                                Margin="6,0,0,0"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind domain:Translator.ContactEditor_CategoryContactInformation, Mode=OneTime}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Grid.Column="3"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind domain:Translator.SettingsMailCategories_Title, Mode=OneTime}"
+                                TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </Grid>
+                    <Grid
+                        x:Name="WideListHeader"
+                        Padding="18,4,18,8"
+                        Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MaxWidth="1360" />
+                            <ColumnDefinition Width="0.001*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid Grid.Column="0" ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="44" />
+                                <ColumnDefinition Width="3*" />
+                                <ColumnDefinition Width="3*" />
+                                <ColumnDefinition Width="2.2*" />
+                                <ColumnDefinition Width="2.2*" />
+                                <ColumnDefinition Width="72" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Grid.Column="1"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind domain:Translator.ContactEditDialog_NameHeader, Mode=OneTime}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Grid.Column="2"
+                                Margin="6,0,0,0"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind domain:Translator.ContactEditor_CategoryContactInformation, Mode=OneTime}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Grid.Column="3"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind domain:Translator.ContactField_Company, Mode=OneTime}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Grid.Column="4"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind domain:Translator.SettingsMailCategories_Title, Mode=OneTime}"
+                                TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </StackPanel>
 
             <listview:WinoListView
                 x:Name="ContactsListView"
@@ -543,10 +945,10 @@
                 SizeChanged="ContactsListView_SizeChanged">
                 <listview:WinoListView.ItemContainerStyle>
                     <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
-                        <Setter Property="Margin" Value="0,1" />
+                        <Setter Property="Margin" Value="0" />
                         <Setter Property="Padding" Value="4,0" />
                         <Setter Property="MinHeight" Value="0" />
-                        <Setter Property="CornerRadius" Value="6" />
+                        <Setter Property="CornerRadius" Value="0" />
                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                         <Setter Property="VerticalContentAlignment" Value="Stretch" />
                     </Style>
@@ -563,8 +965,8 @@
                         <GroupStyle.HeaderTemplate>
                             <DataTemplate x:DataType="viewModels:ContactGroup">
                                 <Border
-                                    MinHeight="36"
-                                    Padding="12,6"
+                                    MinHeight="32"
+                                    Padding="12,4"
                                     VerticalAlignment="Center"
                                     winuiHelpers:Accessibility.ContainerName="{x:Bind Key}"
                                     Background="{ThemeResource LayerFillColorDefaultBrush}">
@@ -918,8 +1320,16 @@
             <VisualStateGroup x:Name="ContactLayoutStates">
                 <VisualState x:Name="NarrowListState" />
 
+                <VisualState x:Name="MediumListState">
+                    <VisualState.Setters>
+                        <Setter Target="ContactsListView.ItemTemplate" Value="{StaticResource ContactMediumTemplate}" />
+                        <Setter Target="MediumListHeader.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+
                 <VisualState x:Name="WideListState">
                     <VisualState.Setters>
+                        <Setter Target="WideListHeader.Visibility" Value="Visible" />
                         <Setter Target="ContactsListView.ItemTemplate" Value="{StaticResource ContactWideTemplate}" />
                     </VisualState.Setters>
                 </VisualState>
@@ -927,6 +1337,7 @@
                 <VisualState x:Name="ColumnsState">
                     <VisualState.Setters>
                         <Setter Target="ContactsListView.ItemTemplate" Value="{StaticResource ContactColumnTemplate}" />
+                        <Setter Target="ContactsListView.ItemContainerStyle" Value="{StaticResource ContactTileContainerStyle}" />
                         <Setter Target="ContactsListView.ItemsPanel" Value="{StaticResource ContactWrapPanel}" />
                     </VisualState.Setters>
                 </VisualState>
@@ -934,6 +1345,7 @@
                 <VisualState x:Name="CardsState">
                     <VisualState.Setters>
                         <Setter Target="ContactsListView.ItemTemplate" Value="{StaticResource ContactCardTemplate}" />
+                        <Setter Target="ContactsListView.ItemContainerStyle" Value="{StaticResource ContactTileContainerStyle}" />
                         <Setter Target="ContactsListView.ItemsPanel" Value="{StaticResource ContactWrapPanel}" />
                     </VisualState.Setters>
                 </VisualState>

@@ -146,6 +146,15 @@ public sealed partial class ContactsPage : ContactsPageAbstract, ITitleBarSearch
         }
     }
 
+    private async void ContactMoreActions_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        if (sender is not Button { CommandParameter: AccountContactViewModel contact } target)
+            return;
+
+        var flyout = (ContactCardMenuFlyout)Resources["ContactCardContextFlyout"];
+        await flyout.ShowForAsync(target, null, ViewModel, contact);
+    }
+
     private async void ContactCardContextRequested(UIElement sender, ContextRequestedEventArgs args)
     {
         if (sender is not FrameworkElement { DataContext: AccountContactViewModel contact } target)
